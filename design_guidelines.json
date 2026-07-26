@@ -1,0 +1,113 @@
+{
+  "theme": "light",
+  "archetype": "Organic & Earthy / Luxury Hybrid",
+  "colors": {
+    "background": "#FDFBF7",
+    "foreground": "#1A1A1A",
+    "primary": "#2C3E35",
+    "primary_foreground": "#FFFFFF",
+    "secondary": "#E8E4D9",
+    "secondary_foreground": "#1A1A1A",
+    "accent": "#D17A43",
+    "accent_foreground": "#FFFFFF",
+    "muted": "#F3F0E6",
+    "muted_foreground": "#6B6A65",
+    "border": "#E3DED1",
+    "surface": "#FFFFFF",
+    "glass": "rgba(253, 251, 247, 0.75)"
+  },
+  "typography": {
+    "headings": "Playfair Display",
+    "body": "Outfit",
+    "scales": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-medium leading-tight",
+      "h2": "text-3xl sm:text-4xl tracking-tight font-medium",
+      "h3": "text-xl sm:text-2xl",
+      "body": "text-base leading-relaxed tracking-wide",
+      "labels": "text-xs tracking-[0.2em] uppercase font-semibold text-muted-foreground"
+    }
+  },
+  "visual enhancers": {
+    "corners": "Rounded-none or very subtle rounded-sm (2px) to simulate high-end architectural aesthetics.",
+    "shadows": "Minimal flat shadows. Ambient, diffuse shadow-xl only for floating elements like modals or popovers.",
+    "surfaces": "Use Crystal Glass (backdrop-blur-xl bg-[#FDFBF7]/80) for sticky navigation. Solid flat backgrounds for property cards."
+  },
+  "components": {
+    "buttons": "Sharp corners. Primary: bg-primary text-primary_foreground hover:bg-primary/90. No pill shapes unless it's a floating action button.",
+    "inputs": "Minimalist bottom-border only or very faint full borders (border-border bg-transparent). Focus states must clearly underline or ring in primary color.",
+    "cards": "Image takes 80% space. Text below image with no visible bounding box. hover:-translate-y-1 transition-transform.",
+    "navigation": "Crystal Glass sticky nav with strong border-b. Logo left, links right, CTA right.",
+    "tabs": "Used for Travelpayouts widgets (Flights, Hotels, Cars). Clean underline style, not blocky buttons."
+  },
+  "grids": {
+    "property_grid": "Bento or asymmetric grid for marketing, standardized grid-cols-1 md:grid-cols-2 lg:grid-cols-3 for listings with generous gap-8.",
+    "admin_dashboard": "Strict grid hierarchy, dense and compact. Sidebar layout. grid-cols-4 for metrics."
+  },
+  "layouts": {
+    "spacing": "Generous Spacing: p-6, p-8, p-12, py-24. High negative space in consumer-facing views.",
+    "hero": "Immersive hero section. Image with bg-black/30 overlay to ensure text contrast. Text is large, expressive, left-aligned.",
+    "property_details": "Cinematic photo gallery grid. Sticky booking widget on the right side on desktop.",
+    "admin_layout": "Clean sidebar with main content area. Solid #FDFBF7 background. Sharp cards for widgets."
+  },
+  "motion": {
+    "interactions": "Smooth opacity and transform on hover. hover:-translate-y-1 for cards. hover:opacity-80 for buttons.",
+    "transitions": "Use specific transitions: 'transition-colors duration-300', 'transition-transform duration-300 ease-out'. DO NOT use 'transition-all'."
+  },
+  "accessibility": {
+    "contrast": "Ensure text over images uses proper overlays (bg-black/30). Form inputs must have visible focus rings. All interactive elements MUST have aria-labels.",
+    "testing": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., data-testid='hero-search-button')."
+  },
+  "media": {
+    "icons": "Use lucide-react with thin strokeWidth (1.5 or 1.25) to match the luxury aesthetic.",
+    "imagery_style": "Immersive, wide architectural shots. High contrast, warm lighting."
+  },
+  "3d_libraries": {
+    "recommendation": "Not strictly required for this build, but Framer Motion can be used for smooth entry animations and property card stagger."
+  },
+  "image_urls": {
+    "hero_background": {
+      "url": "https://images.pexels.com/photos/35043038/pexels-photo-35043038.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Bali cliffside infinity pool - luxury hero",
+      "category": "Hero"
+    },
+    "featured_property_1": {
+      "url": "https://images.unsplash.com/photo-1706043890009-9aae000532cd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwzfHxsdXh1cnklMjB2YWNhdGlvbiUyMHJlbnRhbCUyMG1vZGVybiUyMGFyY2hpdGVjdHVyZXxlbnwwfHx8fDE3ODUwNTAwNTJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Midcentury LA house",
+      "category": "Property Listing"
+    },
+    "featured_property_2": {
+      "url": "https://images.unsplash.com/photo-1757356657991-c3fd6e2e812e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHw0fHxsdXh1cnklMjB2YWNhdGlvbiUyMHJlbnRhbCUyMG1vZGVybiUyMGFyY2hpdGVjdHVyZXxlbnwwfHx8fDE3ODUwNTAwNTJ8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Modern luxury dusk",
+      "category": "Property Listing"
+    },
+    "featured_property_3": {
+      "url": "https://images.pexels.com/photos/13201411/pexels-photo-13201411.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Cabo San Lucas modern villas",
+      "category": "Property Listing"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Build the UI in React (.jsx or .js, not .tsx) using Tailwind CSS.",
+    "Use raw HTML/Tailwind for the marketing layout, overlapping elements, and hero sections. Do not confine everything to Shadcn Cards.",
+    "Use Shadcn components for complex interactions (Forms, DatePickers, Tabs, Dialogs) but strip out the generic 'Vercel' look to match this luxury theme.",
+    "Integrate Travelpayouts via clean tabs interface embedding their white-label tools.",
+    "For the AI Concierge, create a floating chat widget that uses a polished, glassmorphic UI.",
+    "Admin dashboard must be clean, dense, and distinctly separate from the consumer UI.",
+    "Add 'Playfair Display' and 'Outfit' fonts via Google Fonts in index.html.",
+    "DO NOT use a completely transparent background for the Header. Ensure it has a backdrop blur and semi-transparent background."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "Do not converge toward generic, 'on distribution' outputs. Avoid the 'AI slop' aesthetic.",
+    "Do not make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) where appropriate.",
+    "You MUST NOT apply universal transition (e.g., transition: all). Always target specific properties.",
+    "You MUST NOT center align the app container globally (i.e., do not add .App { text-align: center; }).",
+    "Every interaction needs micro-animations - hover states, transitions, entrance animations.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Never use placeholder image URLs. Use the provided image_urls.",
+    "Prioritize pre-existing components from src/components/ui.",
+    "Use sonner for toasts.",
+    "All interactive elements MUST include data-testid attribute for robust testing."
+  ]
+}
