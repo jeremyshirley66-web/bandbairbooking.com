@@ -1,56 +1,59 @@
-import { useEffect } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AuthProvider } from "@/context/AuthContext";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import LandingPage from "@/pages/LandingPage";
+import StaysPage from "@/pages/StaysPage";
+import PropertyDetailPage from "@/pages/PropertyDetailPage";
+import TravelPage from "@/pages/TravelPage";
+import ConciergePage from "@/pages/ConciergePage";
+import { LoginPage, RegisterPage } from "@/pages/AuthPages";
+import BookingSuccessPage from "@/pages/BookingSuccessPage";
+import MyBookingsPage from "@/pages/MyBookingsPage";
+import AdminPage from "@/pages/AdminPage";
+import { useEffect } from "react";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+function Shell() {
   return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
+    <>
+      <ScrollToTop />
+      <Header />
+      <main className="min-h-[60vh]">
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/stays" element={<StaysPage />} />
+          <Route path="/property/:id" element={<PropertyDetailPage />} />
+          <Route path="/travel" element={<TravelPage />} />
+          <Route path="/concierge" element={<ConciergePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/booking/success" element={<BookingSuccessPage />} />
+          <Route path="/bookings" element={<MyBookingsPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+        </Routes>
+      </main>
+      <Footer />
+    </>
   );
-};
+}
 
-function App() {
+export default function App() {
   return (
     <div className="App">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AuthProvider>
+          <Shell />
+          <Toaster position="bottom-right" richColors />
+        </AuthProvider>
       </BrowserRouter>
     </div>
   );
 }
-
-export default App;
