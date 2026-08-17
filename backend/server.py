@@ -647,6 +647,8 @@ from business import biz_router  # noqa: E402
 app.include_router(biz_router)
 from liteapi import hotel_router  # noqa: E402
 app.include_router(hotel_router)
+from growth import growth_router  # noqa: E402
+app.include_router(growth_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

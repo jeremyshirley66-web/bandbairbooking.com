@@ -15,7 +15,11 @@ export default function PaymentSuccess() {
     const poll = async () => {
       try {
         const r = await api.get(`/payments/status/${sessionId}`);
-        if (r.data.payment_status === "paid") return setStatus("paid");
+        if (r.data.payment_status === "paid") {
+        const ref = localStorage.getItem("bnd_ref");
+        if (ref) { api.post(`/referral/${ref}/complete`).catch(() => {}); localStorage.removeItem("bnd_ref"); }
+        return setStatus("paid");
+      }
         if (["expired", "failed"].includes(r.data.payment_status)) return setStatus("error");
       } catch {}
       if (tries++ < 8) setTimeout(poll, 1800);
