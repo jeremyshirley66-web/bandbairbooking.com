@@ -308,6 +308,29 @@ async def notify_owner_earning(title: str, amount: float, detail: str):
         logger.exception("owner earning email failed")
 
 
+async def notify_guest_confirmation(to: str, title: str, code, checkin, checkout, total, lookup_url: str):
+    """Emails the guest their confirmation + a link to My Bookings. Server-side template only."""
+    if not to or "@" not in to:
+        return
+    code_line = f"<p>Your confirmation code: <strong>{escape(str(code))}</strong></p>" if code else ""
+    safe = lookup_url if isinstance(lookup_url, str) and lookup_url.startswith("https://") else ""
+    link = f'<p><a href="{safe.rstrip("/")}/lookup">View your booking</a></p>' if safe else ""
+    html = (f'<table role="presentation" width="100%"><tr><td style="padding:24px;'
+            f'font-family:Arial,sans-serif;color:#0F1115">'
+            f'<p style="color:#E05A47;font-weight:bold;letter-spacing:2px;text-transform:uppercase;'
+            f'font-size:12px">{BRAND}</p>'
+            f'<h2>Your booking is confirmed</h2>'
+            f'<p>Thanks for booking <strong>{escape(str(title))}</strong>.</p>'
+            f'<p>{escape(str(checkin))} to {escape(str(checkout))} · Total ${float(total or 0):,.2f}</p>'
+            f'{code_line}{link}'
+            f'<p style="font-size:12px;color:#888">Sent by {BRAND}. We never ask for your password '
+            f'or card details by email.</p></td></tr></table>')
+    try:
+        await send_email(to, f"{BRAND}: your booking is confirmed", html)
+    except Exception:
+        logger.exception("guest confirmation email failed")
+
+
 @biz_router.post("/owner/email-docs")
 async def email_docs(request: Request):
     """Emails the full document package to the configured owner address only.

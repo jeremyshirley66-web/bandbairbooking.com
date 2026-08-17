@@ -12,6 +12,18 @@ import { motion } from "framer-motion";
 const fmt = (d) => d.toISOString().slice(0, 10);
 const inDays = (n) => fmt(new Date(Date.now() + n * 864e5));
 
+const CITY_COUNTRY = {
+  paris: "FR", london: "GB", "new york": "US", "new york city": "US", "los angeles": "US", "las vegas": "US",
+  miami: "US", "san francisco": "US", chicago: "US", boston: "US", orlando: "US", seattle: "US",
+  rome: "IT", milan: "IT", venice: "IT", florence: "IT", madrid: "ES", barcelona: "ES", lisbon: "PT", porto: "PT",
+  amsterdam: "NL", berlin: "DE", munich: "DE", vienna: "AT", zurich: "CH", geneva: "CH", prague: "CZ",
+  budapest: "HU", athens: "GR", dublin: "IE", brussels: "BE", copenhagen: "DK", stockholm: "SE", oslo: "NO",
+  tokyo: "JP", osaka: "JP", kyoto: "JP", seoul: "KR", bangkok: "TH", singapore: "SG", "hong kong": "HK",
+  dubai: "AE", "abu dhabi": "AE", istanbul: "TR", "kuala lumpur": "MY",
+  sydney: "AU", melbourne: "AU", toronto: "CA", vancouver: "CA", "mexico city": "MX", cancun: "MX",
+  "rio de janeiro": "BR", "sao paulo": "BR", bali: "ID", denpasar: "ID",
+};
+
 export default function SearchResults() {
   const [params] = useSearchParams();
   const [city, setCity] = useState(params.get("city") || "Paris");
@@ -79,7 +91,7 @@ export default function SearchResults() {
       <div className="mt-6 bg-white border rounded-2xl p-3 grid grid-cols-2 md:grid-cols-6 gap-3 shadow-sm">
         <div className="col-span-2 md:col-span-2">
           <Label className="text-[11px] label-caps">City</Label>
-          <Input data-testid="hotel-city-input" value={city} onChange={(e) => setCity(e.target.value)} className="mt-1 h-11" />
+          <Input data-testid="hotel-city-input" value={city} onChange={(e) => { const v = e.target.value; setCity(v); const cc = CITY_COUNTRY[v.trim().toLowerCase()]; if (cc) setCountry(cc); }} className="mt-1 h-11" />
         </div>
         <div>
           <Label className="text-[11px] label-caps">Country</Label>

@@ -168,9 +168,9 @@ async def _fetch_ical_ranges(url: str):
 
 
 async def _resync_listing(listing: dict):
-    """Fetch every channel iCal source for a listing and MERGE all blocked dates."""
+    """Fetch every channel iCal source for a listing, MERGE blocked dates, record per-source health."""
     sources = listing.get("ical_sources", [])
-    merged, ok = [], 0
+    merged, statuses = [], []
     for url in sources:
         try:
             ranges = await _fetch_ical_ranges(url)
@@ -178,12 +178,14 @@ async def _resync_listing(listing: dict):
             for r in ranges:
                 r["summary"] = f"{host}: {r.get('summary', 'Blocked')}"[:80]
             merged.extend(ranges)
-            ok += 1
-        except Exception:
+            statuses.append({"url": url, "ok": True, "ranges": len(ranges), "error": None, "checked_at": now_iso()})
+        except Exception as e:
             logger.exception("resync source failed: %s", url)
+            statuses.append({"url": url, "ok": False, "ranges": 0, "error": str(e)[:160], "checked_at": now_iso()})
+    ok = sum(1 for s in statuses if s["ok"])
     await db.listings.update_one({"id": listing["id"]},
-        {"$set": {"blocked_dates": merged, "calendar_synced_at": now_iso()}})
-    return {"sources": len(sources), "sources_ok": ok, "blocked_ranges": len(merged)}
+        {"$set": {"blocked_dates": merged, "calendar_synced_at": now_iso(), "sync_status": statuses}})
+    return {"sources": len(sources), "sources_ok": ok, "blocked_ranges": len(merged), "statuses": statuses}
 
 
 @api_router.get("/listings/{listing_id}/availability")
@@ -234,16 +236,20 @@ async def listing_calendar_sync(listing_id: str, req: CalendarSyncRequest):
     urls = [u.strip() for u in (req.ical_urls or ([req.ical_url] if req.ical_url else [])) if u and u.strip()]
     if not urls:
         raise HTTPException(400, "Provide at least one iCal URL")
-    for u in urls:
-        try:
-            await _fetch_ical_ranges(u)
-        except Exception as e:
-            raise HTTPException(400, f"Could not fetch or parse: {u} ({e})")
     await db.listings.update_one({"id": listing_id}, {"$set": {"ical_sources": urls}})
     listing["ical_sources"] = urls
     result = await _resync_listing(listing)
     result.update({"synced": True, "synced_at": now_iso()})
     return result
+
+
+@api_router.get("/calendar/health")
+async def calendar_health():
+    listings = await db.listings.find({"ical_sources": {"$exists": True, "$ne": []}}, {"_id": 0}).to_list(1000)
+    return {"listings": [{
+        "id": l["id"], "title": l["title"], "synced_at": l.get("calendar_synced_at"),
+        "sources": l.get("sync_status") or [{"url": u, "ok": None, "ranges": 0, "error": None} for u in l.get("ical_sources", [])],
+    } for l in listings]}
 
 
 # ---------------- AI: listing generator ----------------
@@ -450,6 +456,7 @@ async def create_checkout(req: CheckoutRequest):
     })
     if conflict:
         raise HTTPException(409, "Those dates were just booked by someone else. Please choose new dates.")
+    await db.bookings.update_one({"id": req.booking_id}, {"$set": {"origin_url": req.origin_url}})
     amount_cents = int(round(booking["total"] * 100))
     line_items = [{
         "price_data": {
@@ -499,7 +506,7 @@ async def _sync_paid(session_id: str, obj=None):
     booking = await db.bookings.find_one({"id": tx["booking_id"]}, {"_id": 0})
     if not booking:
         return
-    from business import notify_owner_earning
+    from business import notify_owner_earning, notify_guest_confirmation
     if booking.get("type") == "hotel" and not booking.get("liteapi_booking_id"):
         from liteapi import liteapi_book
         try:
@@ -514,6 +521,9 @@ async def _sync_paid(session_id: str, obj=None):
             earn = round(booking.get("total", 0) - booking.get("net_price", 0), 2)
             await notify_owner_earning("New hotel booking confirmed", earn,
                 f"{booking.get('hotel_name', 'A hotel')} — confirmation {data.get('hotelConfirmationCode')}. Guest paid ${booking.get('total', 0):,.2f}.")
+            await notify_guest_confirmation(booking.get("guest_email"), booking.get("hotel_name", "Your hotel"),
+                data.get("hotelConfirmationCode"), booking.get("check_in"), booking.get("check_out"),
+                booking.get("total"), booking.get("origin_url", ""))
         except Exception as e:
             logger.exception("liteapi book failed")
             await db.bookings.update_one({"id": booking["id"]}, {"$set": {
@@ -525,6 +535,9 @@ async def _sync_paid(session_id: str, obj=None):
         earn = round(booking.get("total", 0) * 0.85, 2)
         await notify_owner_earning("New direct booking confirmed", earn,
             f"{booking.get('listing_title', 'A stay')} for {booking.get('nights', 1)} nights. Guest paid ${booking.get('total', 0):,.2f}.")
+        await notify_guest_confirmation(booking.get("guest_email"), booking.get("listing_title", "Your stay"),
+            booking.get("id", "")[:8].upper(), booking.get("check_in"), booking.get("check_out"),
+            booking.get("total"), booking.get("origin_url", ""))
 
 
 @api_router.get("/payments/status/{session_id}")

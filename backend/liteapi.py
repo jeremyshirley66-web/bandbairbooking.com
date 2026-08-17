@@ -166,6 +166,7 @@ async def reserve(req: ReserveRequest):
         "currency": "USD",
         "status": "pending",
         "payment_status": "pending",
+        "origin_url": req.origin_url,
         "created_at": _now(),
     }
     await _db.bookings.insert_one(dict(booking))
