@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Home, LayoutDashboard, PlusCircle, Sparkles } from "lucide-react";
+import { Home, LayoutDashboard, PlusCircle, Sparkles, Ticket } from "lucide-react";
 
 const links = [
   { to: "/", label: "Explore", icon: Home },
   { to: "/search", label: "Hotels", icon: Sparkles },
   { to: "/host", label: "Become a Host", icon: PlusCircle },
+  { to: "/lookup", label: "My Bookings", icon: Ticket },
 ];
 
 export default function Navbar() {

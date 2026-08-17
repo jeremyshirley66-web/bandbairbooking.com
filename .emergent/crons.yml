@@ -1,0 +1,8 @@
+crons:
+  - name: resync-calendars
+    description: "Refreshes every synced channel calendar each morning so booked dates never drift"
+    cron: "0 6 * * *"
+    endpoint: "{{BASE_URL}}/api/cron/resync-calendars"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

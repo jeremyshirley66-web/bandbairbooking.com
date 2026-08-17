@@ -1,9 +1,9 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Request, BackgroundTasks
 from fastapi.responses import StreamingResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
-import os, logging, uuid, json
+import os, logging, uuid, json, re, secrets
 from pathlib import Path
 from pydantic import BaseModel, Field
 from typing import List, Optional
@@ -21,6 +21,7 @@ db = client[os.environ['DB_NAME']]
 stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or "sk_test_emergent"
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
+WEBHOOK_CRON_SECRET = os.environ.get("WEBHOOK_CRON_SECRET", "")
 
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -155,7 +156,34 @@ def _parse_ics(text: str):
 
 
 class CalendarSyncRequest(BaseModel):
-    ical_url: str
+    ical_urls: Optional[List[str]] = None
+    ical_url: Optional[str] = None
+
+
+async def _fetch_ical_ranges(url: str):
+    async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
+        resp = await c.get(url)
+    resp.raise_for_status()
+    return _parse_ics(resp.text)
+
+
+async def _resync_listing(listing: dict):
+    """Fetch every channel iCal source for a listing and MERGE all blocked dates."""
+    sources = listing.get("ical_sources", [])
+    merged, ok = [], 0
+    for url in sources:
+        try:
+            ranges = await _fetch_ical_ranges(url)
+            host = url.split("/")[2] if "//" in url else "channel"
+            for r in ranges:
+                r["summary"] = f"{host}: {r.get('summary', 'Blocked')}"[:80]
+            merged.extend(ranges)
+            ok += 1
+        except Exception:
+            logger.exception("resync source failed: %s", url)
+    await db.listings.update_one({"id": listing["id"]},
+        {"$set": {"blocked_dates": merged, "calendar_synced_at": now_iso()}})
+    return {"sources": len(sources), "sources_ok": ok, "blocked_ranges": len(merged)}
 
 
 @api_router.get("/listings/{listing_id}/availability")
@@ -168,6 +196,7 @@ async def listing_availability(listing_id: str):
     return {
         "booked": booked,
         "blocked": listing.get("blocked_dates", []),
+        "ical_sources": listing.get("ical_sources", []),
         "synced_at": listing.get("calendar_synced_at"),
         "ical_feed": f"/api/listings/{listing_id}/calendar.ics",
     }
@@ -202,16 +231,19 @@ async def listing_calendar_sync(listing_id: str, req: CalendarSyncRequest):
     listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
     if not listing:
         raise HTTPException(404, "Listing not found")
-    try:
-        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
-            resp = await c.get(req.ical_url)
-        resp.raise_for_status()
-        ranges = _parse_ics(resp.text)
-    except Exception as e:
-        raise HTTPException(400, f"Could not fetch or parse that calendar URL: {e}")
-    await db.listings.update_one({"id": listing_id},
-        {"$set": {"blocked_dates": ranges, "calendar_synced_at": now_iso(), "ical_source": req.ical_url}})
-    return {"synced": True, "blocked_ranges": len(ranges), "synced_at": now_iso()}
+    urls = [u.strip() for u in (req.ical_urls or ([req.ical_url] if req.ical_url else [])) if u and u.strip()]
+    if not urls:
+        raise HTTPException(400, "Provide at least one iCal URL")
+    for u in urls:
+        try:
+            await _fetch_ical_ranges(u)
+        except Exception as e:
+            raise HTTPException(400, f"Could not fetch or parse: {u} ({e})")
+    await db.listings.update_one({"id": listing_id}, {"$set": {"ical_sources": urls}})
+    listing["ical_sources"] = urls
+    result = await _resync_listing(listing)
+    result.update({"synced": True, "synced_at": now_iso()})
+    return result
 
 
 # ---------------- AI: listing generator ----------------
@@ -376,6 +408,26 @@ async def create_booking(payload: BookingCreate):
     return booking
 
 
+@api_router.get("/bookings/lookup")
+async def bookings_lookup(email: str):
+    if not email or "@" not in email:
+        raise HTTPException(400, "Enter a valid email")
+    docs = await db.bookings.find(
+        {"guest_email": {"$regex": f"^{re.escape(email.strip())}$", "$options": "i"}},
+        {"_id": 0}).sort("created_at", -1).to_list(100)
+    out = [{
+        "id": b["id"],
+        "title": b.get("hotel_name") or b.get("listing_title") or "Stay",
+        "type": b.get("type", "stay"),
+        "check_in": b.get("check_in"), "check_out": b.get("check_out"),
+        "nights": b.get("nights"), "guests": b.get("guests"),
+        "total": b.get("total"), "status": b.get("status"),
+        "payment_status": b.get("payment_status"),
+        "confirmation_code": b.get("confirmation_code"),
+    } for b in docs]
+    return {"count": len(out), "bookings": out}
+
+
 @api_router.get("/bookings/{booking_id}")
 async def get_booking(booking_id: str):
     doc = await db.bookings.find_one({"id": booking_id}, {"_id": 0})
@@ -528,6 +580,25 @@ async def dashboard_stats():
         "affiliate_clicks": len(clicks),
         "recent_bookings": all_bookings[:10],
     }
+
+
+# ---------------- Cron auto re-sync ----------------
+async def _resync_all_calendars():
+    listings = await db.listings.find({"ical_sources": {"$exists": True, "$ne": []}}, {"_id": 0}).to_list(1000)
+    for l in listings:
+        await _resync_listing(l)
+    logger.info("cron resync: refreshed %d listings", len(listings))
+
+
+@api_router.post("/cron/resync-calendars")
+async def cron_resync(request: Request, background: BackgroundTasks):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else ""
+    if not WEBHOOK_CRON_SECRET or not secrets.compare_digest(token, WEBHOOK_CRON_SECRET):
+        raise HTTPException(401, "Unauthorized")
+    background.add_task(_resync_all_calendars)
+    return {"accepted": True}
 
 
 # ---------------- Seed ----------------

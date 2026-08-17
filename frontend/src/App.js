@@ -8,6 +8,7 @@ import SearchResults from "@/pages/SearchResults";
 import ListingDetail from "@/pages/ListingDetail";
 import HostListing from "@/pages/HostListing";
 import Dashboard from "@/pages/Dashboard";
+import BookingLookup from "@/pages/BookingLookup";
 import PaymentSuccess from "@/pages/PaymentSuccess";
 import PaymentCancel from "@/pages/PaymentCancel";
 import Footer from "@/components/Footer";
@@ -23,6 +24,7 @@ function App() {
           <Route path="/stays/:id" element={<ListingDetail />} />
           <Route path="/host" element={<HostListing />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/lookup" element={<BookingLookup />} />
           <Route path="/payment/success" element={<PaymentSuccess />} />
           <Route path="/payment/cancel" element={<PaymentCancel />} />
         </Routes>
