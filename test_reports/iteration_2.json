@@ -1,0 +1,25 @@
+{
+  "summary": "Iteration 2 focused on the new BandbAir features: LiteAPI live hotel inventory + real bookings, no-double-booking protection, owner earnings/docs emails, and business docs. Extended /app/backend/tests/backend_test.py from 13 -> 22 pytest tests; all 22 PASS in 11.4s. New tests: /api/hotels/live-search (Paris/FR, 2026-09-10..13, 18 real LiteAPI hotels), /api/hotels/reserve (returns checkout.stripe.com URL + booking_id), no-double-booking (POST booking, mark confirmed in Mongo, overlapping POST -> 409, non-overlapping -> 200), /api/docs/{ownership,projections,portfolio,test-report} all HTML 200, /api/owner/email-docs -> {sent:true} 200 (Emergent Resend), dashboard/stats now surfaces total_earnings/direct_revenue/affiliate_commission/confirmed_bookings/recent_bookings. Frontend /search Playwright flow: 18 live hotel cards loaded, book-now opens hotel-booking-dialog, filled guest-first/last/email, confirm-booking-button navigated to checkout.stripe.com/c/pay/cs_test_... showing 'Hotel · Hilton Paris Opera US$2,890.19'. All regression tests from iteration 1 continue to pass.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py still hardcodes model 'gpt-5.4' in two places; consider env-driven MODEL_NAME.",
+    "liteapi.py stores prebook_id/offer_id/guest email in Mongo without TTL — consider TTL index on hotel bookings that never reach 'paid'.",
+    "business.send_email uses EMERGENT_EMAIL_KEY but does not fallback gracefully if key missing (email-docs would 502) — acceptable but consider explicit 400 when key missing.",
+    "server.py + liteapi.py both instantiate their own AsyncIOMotorClient — could share a single client via dependency for connection reuse.",
+    "server.py is 489 lines; still under the 700 recommended ceiling."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "100% (22/22)", "frontend": "100% (live-search live booking -> Stripe checkout verified)"},
+  "test_credentials": "None required (no auth). Stripe test mode; card 4242 4242 4242 4242 NOT exercised (only checkout redirect verified per instructions). LiteAPI sandbox key + EMERGENT_EMAIL_KEY already in backend/.env.",
+  "seed_data_creation": "Tests created a TEST_ hotel booking (pending -> Stripe session), a confirmed own-listing booking used for the 409 double-booking check, and one non-overlapping booking on same listing. All in Mongo, prefixed TEST_ where applicable.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Regression command: pytest /app/backend/tests/backend_test.py -v --junitxml=/app/test_reports/pytest/pytest_results.xml (22 tests, ~11s). Live-search test uses Paris/FR + 2026-09-10..13 which currently returns 18 LiteAPI sandbox hotels; if sandbox inventory shrinks, swap dates 30-60 days in the future. Frontend /search flow verified end-to-end to checkout.stripe.com. All data-testids present."
+}

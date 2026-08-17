@@ -1,0 +1,130 @@
+{
+  "theme": "hybrid",
+  "typography": {
+    "headings": {
+      "primary": "Playfair Display",
+      "dashboard": "Cabinet Grotesk",
+      "scale": "text-4xl sm:text-5xl lg:text-6xl",
+      "tracking": "tracking-tight",
+      "weight": "font-light for marketplace, font-black for dashboard"
+    },
+    "body": {
+      "family": "Manrope",
+      "scale": "text-base",
+      "line_height": "leading-relaxed"
+    },
+    "labels": {
+      "style": "uppercase text-xs tracking-[0.2em] font-bold"
+    }
+  },
+  "colors": {
+    "archetype": "Swiss & High-Contrast mixed with Luxury",
+    "marketplace": {
+      "background": "#FDFDFD",
+      "surface": "#FFFFFF",
+      "text_primary": "#0F1115",
+      "text_secondary": "#4B5563"
+    },
+    "dashboard": {
+      "background": "#0A0A0A",
+      "surface": "#121212",
+      "text_primary": "#FFFFFF",
+      "text_secondary": "#A1A1AA"
+    },
+    "accents": {
+      "primary": "#E05A47", 
+      "secondary": "#064E3B",
+      "hover": "#C84B3A"
+    },
+    "rules": [
+      "No default SaaS blue.",
+      "Never use pure black or gray; always tint. Dashboard background is warm obsidian (#0A0A0A).",
+      "Always set hover colors explicitly (e.g., hover:bg-orange-600 hover:text-white)."
+    ]
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-white/70 border-b border-white/20 shadow-sm",
+    "dashboard_cards": "bg-[#121212] border border-white/10 rounded-none",
+    "overlays": "bg-black/40 (Max opacity for hero images, let the image breathe)",
+    "texture": "Subtle grain overlays on hero sections to eliminate digital flatness."
+  },
+  "grids_layouts": {
+    "marketplace": "Asymmetrical 'Tetris' grid. grid-cols-1 md:grid-cols-12 gap-8. Mix col-span-8 and col-span-4 to create tension.",
+    "dashboard": "High Density 'Bento' grid. grid-cols-1 md:grid-cols-4 gap-6.",
+    "spacing": "Generous padding. Use p-8, p-12 for sections.",
+    "rules": [
+      "Grid items MUST be direct children.",
+      "Mobile-first always."
+    ]
+  },
+  "components": {
+    "buttons": "Pill-shaped or sharp rectangular. No generic rounded-md. High contrast text.",
+    "navigation": "Visible on desktop with brand logo + 3-5 links + CTA. Glassmorphism if sticky.",
+    "inputs": "Shadcn based. Customize borders to be 1px solid black (light mode) or 1px solid white/20 (dark mode)."
+  },
+  "motion": {
+    "scroll": "Use Framer Motion for scroll-triggered staggered entrances.",
+    "interactions": "Hover states must lift (-translate-y-1) and shadow-lg.",
+    "page_transitions": "Fade and slight upward translate."
+  },
+  "accessibility": {
+    "contrast": "Text below 18px MUST have 4.5:1 ratio. Large text 3:1.",
+    "testing": "All interactive elements MUST include data-testid (e.g., data-testid='booking-submit-button').",
+    "focus": "focus:ring-2 focus:ring-offset-2 focus:ring-primary"
+  },
+  "media_and_3d": {
+    "libraries": ["framer-motion", "lucide-react"],
+    "hero_image": "Full bleed with gradient overlay (bg-gradient-to-r from-black/70 via-black/40 to-transparent)."
+  },
+  "image_urls": {
+    "hero": {
+      "description": "Luxury resort with infinity pool at sunset",
+      "url": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzZ8MHwxfHNlYXJjaHwzfHxsdXh1cnklMjByZXNvcnQlMjBzdW5zZXR8ZW58MHx8fHwxNzg2OTQyMjA3fDA&ixlib=rb-4.1.0&q=85"
+    },
+    "apartment_listing_1": {
+      "description": "Modern apartment interior with black laptop on table",
+      "url": "https://images.unsplash.com/photo-1594873604892-b599f847e859?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzJ8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBhcGFydG1lbnQlMjBpbnRlcmlvcnxlbnwwfHx8fDE3ODY5NDIyMDd8MA&ixlib=rb-4.1.0&q=85"
+    },
+    "apartment_listing_2": {
+      "description": "Modern living room with big sofa",
+      "url": "https://images.pexels.com/photos/6585598/pexels-photo-6585598.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    },
+    "cabin_listing_1": {
+      "description": "A-frame cabin in snowy forest",
+      "url": "https://images.unsplash.com/photo-1638985787285-46f05ff063f2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwzfHxjb3p5JTIwY2FiaW4lMjBmb3Jlc3R8ZW58MHx8fHwxNzg2OTQyMjA3fDA&ixlib=rb-4.1.0&q=85"
+    },
+    "cabin_listing_2": {
+      "description": "Charming wooden cabins in misty forest",
+      "url": "https://images.pexels.com/photos/30550409/pexels-photo-30550409.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    },
+    "beachfront_listing_1": {
+      "description": "Infinity pool overlooking tropical bay",
+      "url": "https://images.unsplash.com/photo-1777919541977-16d7271ac96e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHw0fHxiZWFjaGZyb250JTIwdmlsbGF8ZW58MHx8fHwxNzg2OTQyMjA3fDA&ixlib=rb-4.1.0&q=85"
+    },
+    "concierge_avatar": {
+      "description": "Friendly hotel concierge smiling",
+      "url": "https://images.pexels.com/photos/16731630/pexels-photo-16731630.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Build a travel booking marketplace with a Light Theme for the frontend e-commerce (BandbAir Booking) and a sleek Dark Theme for the Smartmoney Dashboard (Host earnings).",
+    "Use Playfair Display for main headings and Manrope for body text.",
+    "Implement a 'Bento Grid' layout for the Dashboard.",
+    "Use Lucide-React or Radix UI Icons for logos (Stripe, Booking, etc.) rather than placeholder images.",
+    "Incorporate the AI Chat Concierge as a floating or embedded sleek chat window.",
+    "All interactive elements MUST have data-testid attributes.",
+    "Use Shadcn components for forms, dropdowns, and date pickers. Customize them to fit the aesthetic.",
+    "No transparent backgrounds on dropdowns or overlays."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition (e.g., transition: all).",
+    "You MUST NOT center align the app container (.App { text-align: center; }).",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 for icons.",
+    "Use 2-3x more spacing than feels comfortable.",
+    "All interactive and key informational elements MUST include a data-testid attribute to facilitate robust automated testing.",
+    "Use 'sonner' for toasts.",
+    "Prioritize using pre-existing components from src/components/ui when applicable."
+  ]
+}

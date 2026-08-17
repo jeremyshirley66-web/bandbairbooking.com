@@ -1,0 +1,27 @@
+{
+  "summary": "Full backend + frontend regression for BandbAir. 13/13 pytest backend tests pass (listings CRUD, hotels/search, affiliate click, bookings + Stripe checkout URL, /payments/status, AI generate-listing, AI concierge SSE stream, dashboard stats). All 7 critical frontend flows pass in Playwright: Home load + property-type filter (Villa filter re-filters to 2), Hero search -> /search shows 6 hotels with 3 affiliate buttons each, affiliate click opens new tab + shows success toast + POSTs /api/affiliate/click, Listing detail Reserve & Pay redirects to checkout.stripe.com, Host page AI generation populates description (419 chars) + suggested price (145) then Publish creates listing and navigates to /stays/:id, Concierge SSE streams a >250-char assistant reply, Dashboard renders all 4 SmartMoney stat cards + bar chart + recent bookings list.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dashboard /dashboard", "issues": ["Revenue bar in Earnings breakdown chart is invisible when direct_revenue=0 (expected in fresh env). Recent bookings status pill 'pending' has low contrast on dark bg — readable but could be improved."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/backend_test.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py hardcodes model 'gpt-5.4' — verify this is intentional; if EMERGENT_LLM_KEY doesn't support it the concierge/host AI would fall back to error path.",
+    "affiliate_click endpoint accepts raw dict payload with no Pydantic model — consider validating provider/hotel/city/est_commission.",
+    "In-memory session_id for Concierge is generated per browser refresh (Math.random) so conversation memory doesn't persist across reloads — acceptable for MVP.",
+    "server.py is 433 lines; still manageable but nearing recommended split (~700 line ceiling).",
+    "Stripe webhook route registered but not currently tested; STRIPE_WEBHOOK_SECRET is present in .env."
+  ],
+  "updated_files": ["/app/backend/tests/backend_test.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "None required (no auth). Stripe test mode; card 4242 4242 4242 4242 not exercised (only redirect verified).",
+  "seed_data_creation": "Backend auto-seeds 6 listings on startup. Tests created 1 TEST_ listing, 2 TEST_ bookings and 1 TEST_ affiliate click for verification (left in DB).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "backend_test.py at /app/backend/tests/ is pytest-based and can be re-run with: pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml. All 13 tests green. All data-testids from the review request are present in the frontend and were verified via Playwright."
+}
