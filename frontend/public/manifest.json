@@ -1,0 +1,15 @@
+{
+  "short_name": "BandbAir",
+  "name": "BandbAir — AI Booking Engine",
+  "description": "Search live hotels, book stays, and earn on every trip with an AI concierge.",
+  "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#E05A47",
+  "background_color": "#0A0A0A"
+}
