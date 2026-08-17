@@ -3,6 +3,7 @@ import { api, money2 } from "@/lib/api";
 import { TrendingUp, Home, MousePointerClick, Wallet, ArrowUpRight } from "lucide-react";
 import { BarChart, Bar, ResponsiveContainer, XAxis, Tooltip, Cell } from "recharts";
 import { motion } from "framer-motion";
+import CalendarSync from "@/components/CalendarSync";
 
 export default function Dashboard() {
   const [s, setS] = useState(null);
@@ -95,6 +96,7 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+        <CalendarSync />
       </div>
     </div>
   );

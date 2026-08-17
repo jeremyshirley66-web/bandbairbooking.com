@@ -1,5 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, Response
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime, timezone
 import stripe
+import httpx
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -126,6 +127,91 @@ async def create_listing(payload: ListingCreate):
         listing.image = "https://images.unsplash.com/photo-1594873604892-b599f847e859?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200"
     await db.listings.insert_one(listing.model_dump())
     return listing
+
+
+# ---------------- Calendar sync (availability + iCal in/out) ----------------
+def _ics_date(v: str) -> str:
+    d = v.strip()[:8]
+    return f"{d[0:4]}-{d[4:6]}-{d[6:8]}"
+
+
+def _parse_ics(text: str):
+    ranges, cur = [], {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        up = line.upper()
+        if up == "BEGIN:VEVENT":
+            cur = {}
+        elif up.startswith("DTSTART"):
+            cur["from"] = _ics_date(line.split(":")[-1])
+        elif up.startswith("DTEND"):
+            cur["to"] = _ics_date(line.split(":")[-1])
+        elif up.startswith("SUMMARY"):
+            cur["summary"] = line.split(":", 1)[-1][:80]
+        elif up == "END:VEVENT":
+            if cur.get("from") and cur.get("to"):
+                ranges.append({"from": cur["from"], "to": cur["to"], "summary": cur.get("summary", "External booking")})
+    return ranges
+
+
+class CalendarSyncRequest(BaseModel):
+    ical_url: str
+
+
+@api_router.get("/listings/{listing_id}/availability")
+async def listing_availability(listing_id: str):
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    if not listing:
+        raise HTTPException(404, "Listing not found")
+    bks = await db.bookings.find({"listing_id": listing_id, "status": "confirmed"}, {"_id": 0}).to_list(500)
+    booked = [{"from": b["check_in"], "to": b["check_out"]} for b in bks if b.get("check_in") and b.get("check_out")]
+    return {
+        "booked": booked,
+        "blocked": listing.get("blocked_dates", []),
+        "synced_at": listing.get("calendar_synced_at"),
+        "ical_feed": f"/api/listings/{listing_id}/calendar.ics",
+    }
+
+
+@api_router.get("/listings/{listing_id}/calendar.ics")
+async def listing_ics(listing_id: str):
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    if not listing:
+        raise HTTPException(404, "Listing not found")
+    bks = await db.bookings.find({"listing_id": listing_id, "status": "confirmed"}, {"_id": 0}).to_list(500)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BandbAir//Booking//EN", "CALSCALE:GREGORIAN"]
+
+    def ev(uid, frm, to, summary):
+        return ["BEGIN:VEVENT", f"UID:{uid}@bandbair", f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{frm.replace('-', '')}", f"DTEND;VALUE=DATE:{to.replace('-', '')}",
+                f"SUMMARY:{summary}", "END:VEVENT"]
+
+    for b in bks:
+        if b.get("check_in") and b.get("check_out"):
+            lines += ev(b["id"], b["check_in"], b["check_out"], f"Booked - {b.get('guest_name', 'Guest')}")
+    for i, r in enumerate(listing.get("blocked_dates", [])):
+        if r.get("from") and r.get("to"):
+            lines += ev(f"blk{i}", r["from"], r["to"], r.get("summary", "Blocked"))
+    lines.append("END:VCALENDAR")
+    return Response("\r\n".join(lines), media_type="text/calendar")
+
+
+@api_router.post("/listings/{listing_id}/calendar-sync")
+async def listing_calendar_sync(listing_id: str, req: CalendarSyncRequest):
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    if not listing:
+        raise HTTPException(404, "Listing not found")
+    try:
+        async with httpx.AsyncClient(timeout=30, follow_redirects=True) as c:
+            resp = await c.get(req.ical_url)
+        resp.raise_for_status()
+        ranges = _parse_ics(resp.text)
+    except Exception as e:
+        raise HTTPException(400, f"Could not fetch or parse that calendar URL: {e}")
+    await db.listings.update_one({"id": listing_id},
+        {"$set": {"blocked_dates": ranges, "calendar_synced_at": now_iso(), "ical_source": req.ical_url}})
+    return {"synced": True, "blocked_ranges": len(ranges), "synced_at": now_iso()}
 
 
 # ---------------- AI: listing generator ----------------
@@ -259,6 +345,9 @@ async def create_booking(payload: BookingCreate):
     })
     if conflict:
         raise HTTPException(409, "Those dates are already booked for this stay. Please pick different dates.")
+    for r in listing.get("blocked_dates", []):
+        if r.get("from") and r.get("to") and r["from"] < payload.check_out and r["to"] > payload.check_in:
+            raise HTTPException(409, "Those dates are blocked (synced from another channel). Please pick different dates.")
     nights = max(1, payload.nights)
     subtotal = listing["price_per_night"] * nights
     cleaning = listing.get("cleaning_fee", 0)

@@ -22,6 +22,7 @@ Jeremy Shirley wants a first-of-its-kind, fully AI-autopilot booking engine that
 - Ownership / projections / portfolio / test docs, emailable to owner.
 
 ## Implemented (June 2026)
+- Calendar sync: per-listing availability API, iCal export feed (/api/listings/{id}/calendar.ics), iCal import (POST /calendar-sync) that blocks external channel dates; listing detail uses a real availability calendar (booked/blocked dates disabled); Dashboard "Calendar Sync" panel to paste channel iCal URLs + copy export feed. create_booking rejects synced/blocked dates (409).
 - Marketplace: seeded listings, filters, listing detail, Stripe checkout, payment success/cancel.
 - Live hotels: LiteAPI live-search (real prices + 12% markup margin), reserve → prebook → Stripe → auto LiteAPI book on payment → confirmation code stored.
 - No-double-booking: 409 on overlapping confirmed dates (booking + checkout).
