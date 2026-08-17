@@ -6,3 +6,10 @@ crons:
     method: POST
     # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
     enabled: true
+  - name: weekly-guide
+    description: "Auto-publishes a fresh AI travel guide every Monday to pull in search traffic"
+    cron: "0 7 * * 1"
+    endpoint: "{{BASE_URL}}/api/cron/weekly-guide"
+    method: POST
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    enabled: true

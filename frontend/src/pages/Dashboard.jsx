@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { api, money2 } from "@/lib/api";
-import { TrendingUp, Home, MousePointerClick, Wallet, ArrowUpRight } from "lucide-react";
+import { TrendingUp, Home, MousePointerClick, Wallet, ArrowUpRight, Gift } from "lucide-react";
 import { BarChart, Bar, ResponsiveContainer, XAxis, Tooltip, Cell } from "recharts";
 import { motion } from "framer-motion";
 import CalendarSync from "@/components/CalendarSync";
 
 export default function Dashboard() {
   const [s, setS] = useState(null);
+  const [refs, setRefs] = useState(null);
 
   useEffect(() => {
     api.get("/dashboard/stats").then((r) => setS(r.data));
+    api.get("/referral-stats").then((r) => setRefs(r.data));
   }, []);
 
   if (!s) return <div className="bg-[#0A0A0A] min-h-[calc(100vh-4rem)] text-white/50 px-8 py-20">Loading SmartMoney…</div>;
@@ -96,6 +98,43 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+
+        {refs && (
+          <div className="bg-[#121212] border border-white/10 rounded-2xl p-6 mt-6" data-testid="referral-panel">
+            <div className="flex items-center gap-2 mb-1">
+              <Gift className="w-5 h-5 text-primary" />
+              <h3 className="font-dash font-bold text-lg">Referrals</h3>
+            </div>
+            <p className="text-white/50 text-sm mb-5">Everyone who shares their link and the friends they bring in.</p>
+            <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="bg-white/5 rounded-2xl p-5">
+                <p className="font-dash font-black text-3xl">{refs.referrers}</p>
+                <p className="text-white/50 text-sm mt-1">referrers</p>
+              </div>
+              <div className="bg-white/5 rounded-2xl p-5">
+                <p className="font-dash font-black text-3xl">{refs.total_referred}</p>
+                <p className="text-white/50 text-sm mt-1">friends booked</p>
+              </div>
+              <div className="bg-primary rounded-2xl p-5">
+                <p className="font-dash font-black text-3xl text-white">{money2(refs.payout_est)}</p>
+                <p className="text-white/80 text-sm mt-1">referral payouts</p>
+              </div>
+            </div>
+            {refs.top && refs.top.length > 0 ? (
+              <div className="divide-y divide-white/10">
+                {refs.top.map((t, i) => (
+                  <div key={i} data-testid={`top-referrer-${i}`} className="flex items-center justify-between py-3">
+                    <span className="text-sm">#{i + 1} · {t.email}</span>
+                    <span className="text-sm text-white/60">{t.count} booked · <span className="text-secondary font-semibold">{money2(t.earned)}</span></span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-white/40 text-sm">No referral bookings yet — share the Refer &amp; Earn link to start.</p>
+            )}
+          </div>
+        )}
+
         <CalendarSync />
       </div>
     </div>

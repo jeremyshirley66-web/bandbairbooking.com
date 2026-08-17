@@ -1,7 +1,7 @@
 """Growth features: referrals, blog/SEO guides (AI-generated), newsletter capture."""
-import os, uuid, hashlib, logging, re, json
+import os, uuid, hashlib, logging, re, json, secrets
 from datetime import datetime, timezone
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, BackgroundTasks
 from pydantic import BaseModel
 from motor.motor_asyncio import AsyncIOMotorClient
 
@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 growth_router = APIRouter(prefix="/api")
 _db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
+WEBHOOK_CRON_SECRET = os.environ.get("WEBHOOK_CRON_SECRET", "")
 
 
 def _now():
@@ -56,9 +57,17 @@ async def ref_complete(code: str):
 
 @growth_router.get("/referral-stats")
 async def ref_stats():
-    docs = await _db.referrals.find({}, {"_id": 0}).to_list(2000)
+    docs = await _db.referrals.find({}, {"_id": 0}).sort("referred_count", -1).to_list(2000)
     total = sum(d.get("referred_count", 0) for d in docs)
-    return {"referrers": len(docs), "total_referred": total, "payout_est": round(total * 25, 2)}
+
+    def mask(e):
+        n, _, dom = (e or "").partition("@")
+        return (n[:2] + "***@" + dom) if n and dom else (e or "guest")
+
+    top = [{"email": mask(d.get("email")), "count": d.get("referred_count", 0),
+            "earned": d.get("referred_count", 0) * d.get("reward_per", 25)}
+           for d in docs[:6] if d.get("referred_count", 0) > 0]
+    return {"referrers": len(docs), "total_referred": total, "payout_est": round(total * 25, 2), "top": top}
 
 
 # ---------------- Blog / SEO guides ----------------
@@ -139,6 +148,40 @@ async def blog_generate(req: BlogGen):
            "excerpt": data.get("excerpt", ""), "body": data.get("body", ""), "cover": BLOG_SEED[0]["cover"]}
     await _db.posts.insert_one(dict(doc))
     return doc
+
+
+# ---------------- Weekly auto-published guide (cron) ----------------
+WEEKLY_TOPICS = [
+    "Best budget-friendly beach towns to visit in 2026",
+    "How to use an AI concierge to plan the perfect trip",
+    "7 stunning cabin getaways for a digital-detox weekend",
+    "Underrated European cities that beat the tourist crowds",
+    "Smart packing and booking tips to save money on hotels",
+    "Family-friendly stays: how to book the perfect group trip",
+    "Luxury on a budget: scoring 5-star hotels for less",
+    "Off-season travel: where to go each month of the year",
+]
+
+
+async def _generate_weekly_guide():
+    week = datetime.now(timezone.utc).isocalendar()[1]
+    topic = WEEKLY_TOPICS[week % len(WEEKLY_TOPICS)]
+    try:
+        await blog_generate(BlogGen(topic=topic))
+        logger.info("weekly guide auto-published: %s", topic)
+    except Exception:
+        logger.exception("weekly guide generation failed")
+
+
+@growth_router.post("/cron/weekly-guide")
+async def cron_weekly_guide(request: Request, background: BackgroundTasks):
+    # Cron endpoints must ack 2xx immediately; enqueue/background the actual work.
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else ""
+    if not WEBHOOK_CRON_SECRET or not secrets.compare_digest(token, WEBHOOK_CRON_SECRET):
+        raise HTTPException(401, "Unauthorized")
+    background.add_task(_generate_weekly_guide)
+    return {"accepted": True}
 
 
 # ---------------- Newsletter capture (no blasts per anti-spam policy) ----------------
